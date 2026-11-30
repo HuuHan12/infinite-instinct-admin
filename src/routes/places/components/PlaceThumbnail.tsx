@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useRemoteImage } from "@/hooks/useRemoteImage";
 import { MapPin } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
@@ -15,11 +15,11 @@ export function PlaceThumbnail({
   size = "sm",
   className,
 }: PlaceThumbnailProps) {
-  const [errored, setErrored] = React.useState(false);
+  const { imageSrc, failed, onError } = useRemoteImage(src);
 
-  const dims = size === "sm" ? "h-10 w-10 rounded-lg" : "h-44 w-full rounded-xl";
+  const dims = size === "sm" ? "h-14 w-16 rounded-lg" : "h-56 w-full rounded-xl";
 
-  if (!src || errored) {
+  if (failed) {
     return (
       <div
         className={cn(
@@ -36,10 +36,11 @@ export function PlaceThumbnail({
 
   return (
     <img
-      src={src}
+      src={imageSrc}
       alt={alt}
       loading="lazy"
-      onError={() => setErrored(true)}
+      decoding="async"
+      onError={onError}
       className={cn("shrink-0 border border-border object-cover", dims, className)}
     />
   );

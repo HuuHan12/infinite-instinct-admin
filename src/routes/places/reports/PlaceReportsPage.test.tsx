@@ -122,7 +122,7 @@ describe("PlaceReportsPage filters, 48h overdue, editing, workflow & sync", () =
       expect(updatedPlace.revisions[0].action).toContain("#R-2058");
     });
     expect(
-      screen.getByText(/Đã lưu chỉnh sửa địa điểm từ báo cáo này/i)
+      await screen.findByText(/Đã lưu chỉnh sửa địa điểm từ báo cáo này/i)
     ).toBeInTheDocument();
 
     // Explicitly mark as resolved

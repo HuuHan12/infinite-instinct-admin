@@ -1,0 +1,30 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, expect, it } from "vitest";
+import { AuthProvider, DEMO_PROFILES } from "@/contexts/AuthContext";
+import { TooltipProvider } from "@/component/ui/tooltip";
+import PlacesPage from "@/routes/places/PlacesPage";
+import AIIndexPage from "@/routes/ai/index/AIIndexPage";
+import { placesService } from "@/services/placesService";
+import { aiIndexService } from "@/services/aiIndexService";
+beforeEach(() => { localStorage.clear(); placesService.resetMockStore(); aiIndexService.resetMockStore(); });
+it("lets a moderator browse places while disabling every place write control", async () => {
+  const user = userEvent.setup();
+  localStorage.setItem("infinite-instinct-admin-session", JSON.stringify(DEMO_PROFILES.MODERATOR));
+  render(<AuthProvider><TooltipProvider><MemoryRouter><PlacesPage /></MemoryRouter></TooltipProvider></AuthProvider>);
+  await screen.findByText("Chợ Bến Thành");
+  expect(screen.getByRole("button", { name: "Thêm địa điểm" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Nhập dữ liệu" })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Chợ Bến Thành" }));
+  const drawer = screen.getByRole("dialog");
+  expect(within(drawer).getByRole("button", { name: "Sửa thông tin" })).toBeDisabled();
+});
+it("lets an editor search the index but disables index rebuilding", async () => {
+  localStorage.setItem("infinite-instinct-admin-session", JSON.stringify(DEMO_PROFILES.EDITOR));
+  render(<AuthProvider><TooltipProvider><MemoryRouter><AIIndexPage /></MemoryRouter></TooltipProvider></AuthProvider>);
+  await screen.findByText("1.172 địa điểm · 642 khách sạn");
+  expect(screen.getByRole("button", { name: "Cập nhật lại chỉ mục" })).toBeDisabled();
+  expect(await screen.findByRole("button", { name: "Tìm thử" })).toBeEnabled();
+  expect(screen.getByText(/Chế độ chỉ xem/)).toBeInTheDocument();
+});

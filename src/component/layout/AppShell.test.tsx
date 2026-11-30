@@ -1,3 +1,4 @@
+import { TooltipProvider } from "@/component/ui/tooltip";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -10,7 +11,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 function renderShellAt(initialEntry: string) {
   return render(
     <ThemeProvider>
-      <AuthProvider>
+      <AuthProvider><TooltipProvider>
         <MemoryRouter initialEntries={[initialEntry]}>
           <Routes>
             <Route path="/admin" element={<AppShell />}>
@@ -28,7 +29,7 @@ function renderShellAt(initialEntry: string) {
             </Route>
           </Routes>
         </MemoryRouter>
-      </AuthProvider>
+      </TooltipProvider></AuthProvider>
     </ThemeProvider>
   );
 }

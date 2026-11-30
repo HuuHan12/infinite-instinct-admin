@@ -1,13 +1,16 @@
+import { usePageWriteAccess } from "@/hooks/usePageWriteAccess";
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
+  ArrowsClockwise,
   CaretLeft,
   CaretRight,
   Check,
   DotsThree,
   Eye,
   MagnifyingGlass,
+  MapPin,
   Plus,
   UploadSimple,
   WarningCircle,
@@ -15,7 +18,7 @@ import {
 import { EmptyState } from "@/component/shared/EmptyState";
 import { Badge } from "@/component/ui/badge";
 import { Button } from "@/component/ui/button";
-import { Card, CardContent } from "@/component/ui/card";
+import { Card } from "@/component/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,6 +75,7 @@ const CATEGORIES: PlaceCategory[] = [
 ];
 
 export default function PlacesPage() {
+  const canWrite = usePageWriteAccess("/admin/places");
   const [searchParams] = useSearchParams();
   const initialOverdue = searchParams.get("filter") === "stale-90d";
 
@@ -98,6 +102,8 @@ export default function PlacesPage() {
   const [addOpen, setAddOpen] = React.useState(false);
   const [importOpen, setImportOpen] = React.useState(false);
   const [updatingId, setUpdatingId] = React.useState<string | null>(null);
+  const loadSeqRef = React.useRef(0);
+  const loadingInFlightRef = React.useRef(false);
 
   const openPlaceDrawer = (placeId: string, triggerEl?: HTMLElement | null) => {
     drawerTriggerRef.current = triggerEl ?? (document.activeElement as HTMLElement | null);
@@ -113,40 +119,68 @@ export default function PlacesPage() {
   };
 
   const loadPlaces = React.useCallback((targetScenario: PlacesScenario) => {
+    if (loadingInFlightRef.current) return Promise.resolve();
+    const seq = ++loadSeqRef.current;
+    loadingInFlightRef.current = true;
     setLoading(true);
     setErrorMsg(null);
+
     return placesService
       .getPlaces(targetScenario)
       .then((res) => {
+        if (seq !== loadSeqRef.current) return;
         setPlaces(res);
+        setErrorMsg(null);
       })
       .catch((err) => {
-        setErrorMsg(
-          err instanceof Error ? err.message : "Đã xảy ra lỗi khi tải danh sách địa điểm."
-        );
+        if (seq !== loadSeqRef.current) return;
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Lỗi tải dữ liệu đang được mô phỏng để kiểm tra giao diện.";
+        setErrorMsg(msg);
+        toast.error("Tải dữ liệu thất bại (lỗi mô phỏng)", {
+          id: "places-load-error",
+        });
       })
       .finally(() => {
-        setLoading(false);
+        if (seq === loadSeqRef.current) {
+          loadingInFlightRef.current = false;
+          setLoading(false);
+        }
       });
   }, []);
 
   React.useEffect(() => {
     let active = true;
+    const seq = ++loadSeqRef.current;
+    loadingInFlightRef.current = true;
+
     placesService
       .getPlaces(scenario)
       .then((res) => {
-        if (!active) return;
+        if (!active || seq !== loadSeqRef.current) return;
         setPlaces(res);
         setErrorMsg(null);
       })
       .catch((err) => {
-        if (!active) return;
-        setErrorMsg(
-          err instanceof Error ? err.message : "Đã xảy ra lỗi khi tải danh sách địa điểm."
-        );
+        if (!active || seq !== loadSeqRef.current) return;
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Lỗi tải dữ liệu đang được mô phỏng để kiểm tra giao diện.";
+        setErrorMsg(msg);
+        toast.error("Tải dữ liệu thất bại (lỗi mô phỏng)", {
+          id: "places-load-error",
+        });
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (seq === loadSeqRef.current) {
+          loadingInFlightRef.current = false;
+        }
+        if (active && seq === loadSeqRef.current) {
+          setLoading(false);
+        }
       });
 
     return () => {
@@ -270,6 +304,7 @@ export default function PlacesPage() {
   };
 
   const handleCreatePlace = async (input: CreatePlaceInput) => {
+    if (!canWrite) throw new Error("Vai trò hiện tại chỉ có quyền xem địa điểm.");
     const created = await placesService.createPlace(input);
     setPlaces((prev) => [created, ...prev]);
     setCurrentPage(1);
@@ -281,6 +316,7 @@ export default function PlacesPage() {
     nextStatus: PlaceStatus,
     reason?: string
   ) => {
+    if (!canWrite) throw new Error("Vai trò hiện tại chỉ có quyền xem địa điểm.");
     setUpdatingId(placeId);
     try {
       const updated = await placesService.updatePlaceStatus(placeId, nextStatus, reason);
@@ -292,6 +328,7 @@ export default function PlacesPage() {
   };
 
   const handleUpdateDetails = async (placeId: string, input: UpdatePlaceDetailsInput) => {
+    if (!canWrite) throw new Error("Vai trò hiện tại chỉ có quyền xem địa điểm.");
     setUpdatingId(placeId);
     try {
       const updated = await placesService.updatePlaceDetails(placeId, input);
@@ -303,6 +340,7 @@ export default function PlacesPage() {
   };
 
   const handleMarkChecked = async (placeId: string) => {
+    if (!canWrite) throw new Error("Vai trò hiện tại chỉ có quyền xem địa điểm.");
     setUpdatingId(placeId);
     try {
       const updated = await placesService.markPlaceChecked(placeId);
@@ -318,6 +356,7 @@ export default function PlacesPage() {
     sourceLabel: string,
     confirmationToken: string
   ) => {
+    if (!canWrite) throw new Error("Vai trò hiện tại chỉ có quyền xem địa điểm.");
     const result = await placesService.importPlacesBatch(
       items,
       sourceLabel,
@@ -354,7 +393,8 @@ export default function PlacesPage() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
+      {!canWrite && <p role="status" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">Chế độ chỉ xem: anh có thể tra cứu và lọc dữ liệu; thao tác cập nhật không khả dụng với vai trò này.</p>}
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
@@ -392,7 +432,22 @@ export default function PlacesPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => setImportOpen(true)}
+            disabled={loading}
+            onClick={() => void loadPlaces(scenario)}
+            className="min-h-10"
+          >
+            <ArrowsClockwise
+              size={16}
+              className={loading ? "animate-spin" : undefined}
+              aria-hidden="true"
+            />
+            <span>Làm mới</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!canWrite} onClick={() => setImportOpen(true)}
             className="min-h-10"
           >
             <UploadSimple size={16} aria-hidden="true" />
@@ -401,7 +456,7 @@ export default function PlacesPage() {
 
           <Button
             type="button"
-            onClick={() => setAddOpen(true)}
+            disabled={!canWrite} onClick={() => setAddOpen(true)}
             className="min-h-10"
           >
             <Plus size={16} weight="bold" aria-hidden="true" />
@@ -410,49 +465,13 @@ export default function PlacesPage() {
         </div>
       </div>
 
-      {/* Error State */}
-      {errorMsg ? (
-        <Card role="alert" className="border-destructive/50">
-          <CardContent className="flex flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center">
-            <div className="flex items-start gap-3">
-              <WarningCircle
-                size={22}
-                weight="fill"
-                className="mt-0.5 shrink-0 text-destructive"
-                aria-hidden="true"
-              />
-              <div>
-                <p className="text-sm font-semibold text-foreground">
-                  Không thể tải danh sách địa điểm
-                </p>
-                <p className="mt-0.5 text-sm text-muted-foreground">{errorMsg}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => handleScenarioChange("normal")}
-              >
-                Về dữ liệu chuẩn
-              </Button>
-              <Button type="button" size="sm" onClick={() => loadPlaces(scenario)}>
-                Thử lại
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {/* Main Card: Tabs + Filter Toolbar + Table + Pagination */}
-      {!errorMsg ? (
-        <Card className="overflow-hidden">
+      {/* Main Card: Tabs + Filter Toolbar + Error / Table + Pagination */}
+      <Card className="min-w-0 max-w-full overflow-hidden">
           {/* Status Tabs */}
           <div
             role="tablist"
             aria-label="Lọc theo trạng thái địa điểm"
-            className="flex items-center gap-1 overflow-x-auto border-b border-border px-4 pt-3 sm:px-5"
+            className="flex flex-wrap items-center gap-x-1 gap-y-2 border-b border-border px-4 pt-3 sm:px-5"
           >
             {STATUS_TABS.map((tab) => {
               const active = statusFilter === tab.value;
@@ -486,7 +505,7 @@ export default function PlacesPage() {
 
           {/* Filter Toolbar */}
           <div className="flex flex-wrap items-center gap-2.5 border-b border-border bg-card p-4 sm:px-5">
-            <div className="relative min-w-[220px] flex-1">
+            <div className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_240px]">
               <MagnifyingGlass
                 size={16}
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
@@ -589,34 +608,139 @@ export default function PlacesPage() {
             ) : null}
           </div>
 
-          {/* Loading Skeleton / Empty / No Results / Table */}
-          {loading ? (
+          {/* Refresh-error banner when previous data exists */}
+          {errorMsg && places.length > 0 ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 border-b border-warning/30 bg-warning/10 px-4 py-3 text-sm sm:px-5"
+            >
+              <div className="flex items-start gap-2.5">
+                <WarningCircle
+                  size={18}
+                  weight="fill"
+                  className="mt-0.5 shrink-0 text-warning"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="font-semibold text-foreground">
+                    Chưa cập nhật được — đang hiển thị dữ liệu lần tải trước
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {errorMsg} · Mã yêu cầu minh họa: req_demo_places_01
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {scenario === "error" ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleScenarioChange("normal")}
+                  >
+                    Về dữ liệu chuẩn
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={loading}
+                  onClick={() => void loadPlaces(scenario)}
+                >
+                  {loading ? "Đang thử lại..." : "Thử lại"}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Loading Skeleton / Initial Load Error / Empty / No Results / Table */}
+          {loading && places.length === 0 ? (
             <div className="space-y-3 p-5" aria-busy="true" aria-label="Đang tải danh sách địa điểm">
               {Array.from({ length: 6 }).map((_, i) => (
                 <Skeleton key={i} className="h-14 w-full rounded-lg" />
               ))}
             </div>
+          ) : errorMsg && places.length === 0 ? (
+            <div>
+              <div
+                role="alert"
+                className="flex flex-col items-center justify-center px-6 py-12 text-center"
+              >
+                <div
+                  className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive"
+                  aria-hidden="true"
+                >
+                  <WarningCircle size={24} weight="fill" />
+                </div>
+                <h3 className="text-base font-semibold text-foreground">
+                  Không tải được danh sách địa điểm
+                </h3>
+                <p className="mt-1 max-w-md text-sm text-muted-foreground">
+                  Lỗi tải dữ liệu đang được mô phỏng để kiểm tra giao diện. ({errorMsg})
+                </p>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => void loadPlaces(scenario)}
+                  >
+                    {loading ? "Đang thử lại..." : "Thử lại"}
+                  </Button>
+                  {scenario === "error" ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => handleScenarioChange("normal")}
+                    >
+                      Về dữ liệu chuẩn
+                    </Button>
+                  ) : null}
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground tabular-nums">
+                  Mã yêu cầu minh họa: req_demo_places_01
+                </p>
+              </div>
+              <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm text-muted-foreground sm:px-5">
+                <span className="tabular-nums">— / — địa điểm</span>
+                <div className="flex items-center gap-1.5">
+                  <Button type="button" variant="outline" size="sm" disabled>
+                    Trước
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled>
+                    Sau
+                  </Button>
+                </div>
+              </div>
+            </div>
           ) : places.length === 0 ? (
             <div className="p-6">
               <EmptyState
-                title="Chưa có dữ liệu địa điểm"
-                description="Danh sách địa điểm hiện đang trống. Bạn có thể thêm địa điểm mới hoặc nhập từ tệp."
+                title="Chưa có địa điểm nào"
+                description="Kho dữ liệu địa điểm hiện đang trống. Bạn có thể thêm địa điểm mới hoặc nhập dữ liệu từ tệp."
+                icon={<MapPin size={22} />}
                 actionLabel="Thêm địa điểm"
-                onAction={() => setAddOpen(true)}
+                onAction={canWrite ? () => setAddOpen(true) : undefined}
+                secondaryActionLabel="Nhập dữ liệu"
+                onSecondaryAction={canWrite ? () => setImportOpen(true) : undefined}
               />
             </div>
           ) : filteredPlaces.length === 0 ? (
-            <div className="p-6">
-              <EmptyState
-                title="Không có kết quả phù hợp"
-                description="Không tìm thấy địa điểm nào khớp với từ khóa và bộ lọc hiện tại."
-                actionLabel="Xóa lọc"
-                onAction={handleClearFilters}
-              />
+            <div>
+              <div className="p-6">
+                <EmptyState
+                  title="Không tìm thấy địa điểm phù hợp"
+                  description="Thử bỏ bớt bộ lọc hoặc đổi từ khóa tìm kiếm."
+                  actionLabel="Xóa tất cả bộ lọc"
+                  onAction={handleClearFilters}
+                />
+              </div>
+              <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm text-muted-foreground sm:px-5">
+                <span className="tabular-nums">0 kết quả</span>
+              </div>
             </div>
           ) : (
             <>
-              <Table>
+              <Table className="min-w-[1050px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Tên</TableHead>
@@ -712,6 +836,7 @@ export default function PlacesPage() {
                               {transitions.map((t) => (
                                 <DropdownMenuItem
                                   key={t.next}
+                                  disabled={!canWrite}
                                   onSelect={() => handleStatusTransition(place.id, t.next)}
                                 >
                                   <span>{t.label}</span>
@@ -748,7 +873,7 @@ export default function PlacesPage() {
                     </Select>
                   </div>
 
-                  <nav aria-label="Phân trang địa điểm" className="flex items-center gap-1">
+                  <nav aria-label="Phân trang địa điểm" className="flex max-w-full flex-wrap items-center gap-1">
                     <Button
                       type="button"
                       variant="outline"
@@ -793,11 +918,11 @@ export default function PlacesPage() {
             </>
           )}
         </Card>
-      ) : null}
 
       {/* Detail Drawer & Modals */}
       <PlaceDetailDrawer
         key={selectedPlace?.id ?? "none"}
+        canEdit={canWrite}
         place={selectedPlace}
         onClose={closePlaceDrawer}
         onUpdateDetails={handleUpdateDetails}
@@ -807,13 +932,13 @@ export default function PlacesPage() {
       />
 
       <AddPlaceDialog
-        open={addOpen}
+        open={addOpen && canWrite}
         onOpenChange={setAddOpen}
         onCreate={handleCreatePlace}
       />
 
       <ImportPlacesDialog
-        open={importOpen}
+        open={importOpen && canWrite}
         onOpenChange={setImportOpen}
         existingPlaces={places}
         onImportConfirm={handleBatchImport}

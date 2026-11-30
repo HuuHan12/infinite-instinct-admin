@@ -1,3 +1,4 @@
+import type { ImageCredit } from "@/types/media";
 export type HotelSource = "booking_rapidapi" | "manual";
 
 export type HotelVisibilityStatus = "active" | "hidden";
@@ -40,6 +41,7 @@ export interface HotelItem {
   lastSyncError?: string;
   description: string;
   imageUrl?: string;
+  imageCredit?: ImageCredit;
   history: HotelHistoryEntry[];
 }
 

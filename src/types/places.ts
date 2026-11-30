@@ -1,3 +1,4 @@
+import type { ImageCredit } from "@/types/media";
 export type PlaceStatus = "draft" | "review" | "published" | "hidden";
 
 export type PlaceCategory =
@@ -30,6 +31,7 @@ export interface PlaceImageItem {
   id: string;
   url: string;
   caption?: string;
+  credit?: ImageCredit;
 }
 
 export interface PlaceCoordinates {
@@ -47,6 +49,7 @@ export interface PlaceItem {
   status: PlaceStatus;
   description: string;
   imageUrl?: string;
+  imageCredit?: ImageCredit;
   images: PlaceImageItem[];
   coordinates: PlaceCoordinates | null;
   openingHours: string | null;

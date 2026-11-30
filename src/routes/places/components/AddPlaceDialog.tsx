@@ -1,5 +1,6 @@
+import { CatalogPhoto } from "@/component/shared/CatalogPhoto";
 import * as React from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ConfirmDialog } from "@/component/shared/ConfirmDialog";
@@ -85,6 +86,8 @@ export function AddPlaceDialog({ open, onOpenChange, onCreate }: AddPlaceDialogP
     },
   });
 
+  const previewUrl = useWatch({ control, name: "imageUrl" });
+
   const handleRequestClose = (nextOpen: boolean) => {
     if (!nextOpen && isDirty && !isSubmitting) {
       setConfirmDiscardOpen(true);
@@ -113,8 +116,8 @@ export function AddPlaceDialog({ open, onOpenChange, onCreate }: AddPlaceDialogP
   return (
     <>
       <Dialog open={open} onOpenChange={handleRequestClose}>
-        <DialogContent className="sm:max-w-xl">
-          <DialogHeader>
+        <DialogContent className="flex max-h-[calc(100dvh-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl sm:p-0">
+          <DialogHeader className="shrink-0 border-b border-border p-5 pr-12">
             <DialogTitle>Thêm địa điểm mới</DialogTitle>
             <DialogDescription>
               Địa điểm mới tạo sẽ mặc định ở trạng thái <strong>Nháp</strong> và lưu trong phiên
@@ -122,8 +125,8 @@ export function AddPlaceDialog({ open, onOpenChange, onCreate }: AddPlaceDialogP
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex min-h-0 flex-1 flex-col">
+            <div className="grid min-h-0 grid-cols-1 gap-4 overflow-y-auto p-5 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="place-name">
                   Tên địa điểm <span className="text-destructive">*</span>
@@ -238,6 +241,7 @@ export function AddPlaceDialog({ open, onOpenChange, onCreate }: AddPlaceDialogP
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
+                {/^https?:\/\/.+\..+/i.test(previewUrl ?? "") && <CatalogPhoto src={previewUrl} name="Ảnh địa điểm mới" />}
                 <Label htmlFor="place-desc">Mô tả</Label>
                 <textarea
                   id="place-desc"
@@ -249,7 +253,7 @@ export function AddPlaceDialog({ open, onOpenChange, onCreate }: AddPlaceDialogP
               </div>
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="shrink-0 border-t border-border bg-card p-4">
               <Button
                 type="button"
                 variant="outline"

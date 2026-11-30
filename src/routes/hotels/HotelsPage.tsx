@@ -1,4 +1,6 @@
+import { useRemoteImage } from "@/hooks/useRemoteImage";
 import * as React from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   ArrowsClockwise,
@@ -56,8 +58,14 @@ import type {
 import { formatNumber } from "@/utils/format";
 
 const PAGE_SIZE = 6;
+function HotelThumbnail({ hotel }: { hotel: HotelItem }) {
+ const { imageSrc, failed, onError } = useRemoteImage(hotel.imageUrl);
+ return failed ? <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground"><Buildings size={18} aria-hidden="true"/></div> : <img src={imageSrc} alt="" aria-hidden="true" loading="lazy" decoding="async" onError={onError} className="h-14 w-16 shrink-0 rounded-lg border border-border object-cover"/>;
+}
 
 export default function HotelsPage() {
+  const [params] = useSearchParams();
+  const deepLinkOpened = React.useRef(false);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [hotels, setHotels] = React.useState<HotelItem[]>([]);
@@ -82,9 +90,6 @@ export default function HotelsPage() {
   const [updatingId, setUpdatingId] = React.useState<string | null>(null);
   const [syncModalOpen, setSyncModalOpen] = React.useState(false);
   const [syncing, setSyncing] = React.useState(false);
-  const [brokenImages, setBrokenImages] = React.useState<Record<string, boolean>>(
-    {}
-  );
 
   const loadHotels = React.useCallback(async () => {
     setLoading(true);
@@ -113,6 +118,10 @@ export default function HotelsPage() {
         if (!active) return;
         setHotels(list);
         setQuota(hotelsService.getQuotaSnapshot());
+        if (!deepLinkOpened.current && params.get("hotelId")) {
+          deepLinkOpened.current = true;
+          setSelectedHotel(list.find((hotel) => hotel.id === params.get("hotelId")) ?? null);
+        }
       })
       .catch((err) => {
         if (!active) return;
@@ -129,7 +138,7 @@ export default function HotelsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [params]);
 
   const provinces = React.useMemo(() => {
     const set = new Set<string>();
@@ -252,7 +261,7 @@ export default function HotelsPage() {
   const endIdx = Math.min(safePage * PAGE_SIZE, filteredHotels.length);
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
@@ -347,7 +356,7 @@ export default function HotelsPage() {
 
       {/* Filters */}
       <div className="flex flex-col gap-2.5 lg:flex-row lg:flex-wrap lg:items-center">
-        <div className="relative flex-1 lg:max-w-xs">
+        <div className="relative min-w-0 flex-1 lg:max-w-xs">
           <MagnifyingGlass
             size={16}
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
@@ -366,7 +375,7 @@ export default function HotelsPage() {
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:items-center">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
           <Select
             value={provinceFilter}
             onValueChange={(v) => {
@@ -484,9 +493,9 @@ export default function HotelsPage() {
           </CardContent>
         </Card>
       ) : (
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <Table>
+        <Card className="min-w-0 max-w-full overflow-hidden">
+          <div className="min-w-0 max-w-full">
+            <Table className="min-w-[1120px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Khách sạn</TableHead>
@@ -503,35 +512,17 @@ export default function HotelsPage() {
               </TableHeader>
               <TableBody>
                 {paginatedHotels.map((hotel) => {
-                  const imgFailed = Boolean(brokenImages[hotel.id]);
                   return (
                     <TableRow key={hotel.id}>
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          {hotel.imageUrl && !imgFailed ? (
-                            <img
-                              src={hotel.imageUrl}
-                              alt=""
-                              aria-hidden="true"
-                              onError={() =>
-                                setBrokenImages((prev) => ({
-                                  ...prev,
-                                  [hotel.id]: true,
-                                }))
-                              }
-                              className="h-10 w-10 shrink-0 rounded-lg border border-border object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground">
-                              <Buildings size={18} aria-hidden="true" />
-                            </div>
-                          )}
+                          <HotelThumbnail hotel={hotel} />
 
                           <div className="min-w-0">
                             <button
                               type="button"
                               onClick={() => setSelectedHotel(hotel)}
-                              className="cursor-pointer truncate text-left text-sm font-semibold text-foreground hover:text-primary hover:underline"
+                              className="max-w-64 cursor-pointer break-words text-left text-sm font-semibold text-foreground hover:text-primary hover:underline"
                             >
                               {hotel.name}
                             </button>
@@ -650,7 +641,7 @@ export default function HotelsPage() {
             <span className="tabular-nums">
               Hiển thị {startIdx}–{endIdx} trên {filteredHotels.length}
             </span>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <Button
                 type="button"
                 variant="ghost"

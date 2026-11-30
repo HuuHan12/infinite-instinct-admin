@@ -1,6 +1,7 @@
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { CatalogPhoto } from "@/component/shared/CatalogPhoto";
 import * as React from "react";
 import {
-  Buildings,
   Star,
   WarningCircle,
   X,
@@ -10,6 +11,8 @@ import { Button } from "@/component/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogOverlay,
+  DialogPortal,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -43,27 +46,11 @@ export function HotelDetailDrawer({
   updatingId,
 }: HotelDetailDrawerProps) {
   const closeBtnRef = React.useRef<HTMLButtonElement>(null);
-  const [imgError, setImgError] = React.useState(false);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [reason, setReason] = React.useState("");
   const [reasonError, setReasonError] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (!hotel) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.requestAnimationFrame(() => closeBtnRef.current?.focus());
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !confirmOpen) onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [hotel, confirmOpen, onClose]);
+  const openerRef = React.useRef<HTMLElement | null>(null);
 
   if (!hotel) return null;
 
@@ -92,25 +79,19 @@ export function HotelDetailDrawer({
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-50"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Chi tiết khách sạn ${hotel.name}`}
-      >
-        <div
-          className="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"
-          onClick={onClose}
-          aria-hidden="true"
-        />
-
-        <aside className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full flex-col border-l border-border bg-card text-card-foreground shadow-2xl sm:w-[500px] sm:max-w-full">
+      <Dialog open onOpenChange={(open) => { if (!open && !isUpdating) onClose(); }}>
+      <DialogPortal><DialogOverlay />
+        <DialogPrimitive.Content aria-describedby={undefined} aria-labelledby={undefined} aria-label={`Chi tiết khách sạn ${hotel.name}`}
+          onOpenAutoFocus={(e) => { e.preventDefault(); openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; closeBtnRef.current?.focus(); }}
+          onCloseAutoFocus={(e) => { e.preventDefault(); openerRef.current?.focus(); }}
+          onEscapeKeyDown={(e) => { if (isUpdating) e.preventDefault(); }}
+          className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full flex-col border-l border-border bg-card text-card-foreground shadow-2xl sm:w-[600px] sm:max-w-full">
           {/* Header */}
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 py-4">
             <div className="min-w-0 space-y-1.5">
-              <h2 className="truncate text-lg font-semibold text-foreground">
+              <DialogTitle className="break-words text-lg font-semibold text-foreground">
                 {hotel.name}
-              </h2>
+              </DialogTitle>
               <div className="flex flex-wrap items-center gap-1.5">
                 <span
                   className="inline-flex items-center gap-0.5 text-warning"
@@ -147,6 +128,7 @@ export function HotelDetailDrawer({
               variant="ghost"
               size="icon"
               className="h-10 w-10 shrink-0"
+              disabled={isUpdating}
               aria-label="Đóng chi tiết khách sạn"
               onClick={onClose}
             >
@@ -156,19 +138,7 @@ export function HotelDetailDrawer({
 
           {/* Scrollable Body */}
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-            {hotel.imageUrl && !imgError ? (
-              <img
-                src={hotel.imageUrl}
-                alt={hotel.name}
-                onError={() => setImgError(true)}
-                className="h-44 w-full rounded-xl border border-border object-cover"
-              />
-            ) : (
-              <div className="flex h-36 w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border bg-muted/30 text-xs text-muted-foreground">
-                <Buildings size={24} aria-hidden="true" />
-                <span>Chưa có ảnh khách sạn</span>
-              </div>
-            )}
+            <CatalogPhoto key={hotel.id} src={hotel.imageUrl} name={hotel.name} credit={hotel.imageCredit} />
 
             {hotel.syncStatus === "failed" && hotel.lastSyncError ? (
               <div
@@ -267,8 +237,8 @@ export function HotelDetailDrawer({
                 : "Kích hoạt Hoạt động"}
             </Button>
           </div>
-        </aside>
-      </div>
+        </DialogPrimitive.Content>
+      </DialogPortal>
 
       <Dialog
         open={confirmOpen}
@@ -323,6 +293,7 @@ export function HotelDetailDrawer({
             </DialogFooter>
           </form>
         </DialogContent>
+      </Dialog>
       </Dialog>
     </>
   );

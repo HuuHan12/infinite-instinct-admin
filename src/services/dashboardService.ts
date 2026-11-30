@@ -1,3 +1,4 @@
+import { aiLogsService } from "@/services/aiLogsService";
 import { MOCK_DASHBOARD_BY_PERIOD } from "@/mocks/dashboard";
 import { placeReportsService } from "@/services/placeReportsService";
 import type {
@@ -56,7 +57,7 @@ export const dashboardService = {
       revenueSeries: base.revenueSeries.map((r) => ({ ...r })),
       tripsSeries: base.tripsSeries.map((t) => ({ ...t })),
       actionQueue: base.actionQueue.map((a) =>
-        a.id === "act-reports" ? { ...a, count: reportCounts.pending } : { ...a }
+        a.id === "act-reports" ? { ...a, count: reportCounts.pending } : a.id === "act-ai-failed" ? { ...a, count: aiLogsService.getFailedTrips().length, targetPath: "/admin/ai/logs?tab=trips&status=failed" } : { ...a }
       ),
       systemHealth: base.systemHealth.map((s) => ({ ...s })),
       latestReports: base.latestReports.map((r) => ({ ...r })),

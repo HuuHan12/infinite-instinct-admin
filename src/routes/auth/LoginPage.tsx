@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeSlash, Moon, Sun } from "@phosphor-icons/react";
 import { z } from "zod";
 import { BrandLogo } from "@/component/layout/BrandLogo";
@@ -25,6 +25,7 @@ export default function LoginPage() {
   const { login } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const {
     register,
@@ -43,7 +44,14 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login(values.email, values.password);
-      navigate("/admin", { replace: true });
+      const rawRedirect = searchParams.get("redirect");
+      const target =
+        rawRedirect &&
+        rawRedirect.startsWith("/admin") &&
+        !rawRedirect.startsWith("//")
+          ? rawRedirect
+          : "/admin";
+      navigate(target, { replace: true });
     } finally {
       setSubmitting(false);
     }

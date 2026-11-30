@@ -28,7 +28,7 @@ const SHARED_ACTION_QUEUE: ActionQueueItem[] = [
   },
   {
     id: "act-ai-failed",
-    title: "Chuyến đi AI thất bại",
+    title: "Chuyến đi lỗi cần xử lý",
     severity: "high",
     severityLabel: "Cao",
     count: 3,

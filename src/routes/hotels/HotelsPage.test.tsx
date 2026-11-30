@@ -178,3 +178,20 @@ describe("HotelsPage filters, dual statuses, quota, drawer & cache sync", () => 
     expect(await screen.findByText("8 khách sạn")).toBeInTheDocument();
   });
 });
+
+it("keeps the hotel drawer open when a photo is dismissed and traps focus inside the drawer", async () => {
+ const user=userEvent.setup();renderHotelsPage();
+ const opener=await screen.findByRole("button",{name:"Little Riverside Hội An"});await user.click(opener);
+ const drawer=screen.getByRole("dialog",{name:"Chi tiết khách sạn Little Riverside Hội An"});
+ await user.click(within(drawer).getByRole("button",{name:"Xem ảnh lớn Little Riverside Hội An"}));
+ expect(screen.getByRole("dialog",{name:"Little Riverside Hội An"})).toBeInTheDocument();
+ await user.keyboard("{Escape}");
+ await waitFor(()=>expect(screen.queryByRole("dialog",{name:"Little Riverside Hội An"})).not.toBeInTheDocument());
+ expect(drawer).toBeInTheDocument();
+ await waitFor(()=>expect(within(drawer).getByRole("button",{name:"Xem ảnh lớn Little Riverside Hội An"})).toHaveFocus());
+ within(drawer).getByRole("button",{name:"Đóng chi tiết khách sạn"}).focus();
+ await user.keyboard("{Shift>}{Tab}{/Shift}");
+ expect(within(drawer).getByRole("button",{name:"Chuyển sang Tạm ẩn"})).toHaveFocus();
+ await user.keyboard("{Escape}");await waitFor(()=>expect(drawer).not.toBeInTheDocument());
+ await waitFor(()=>expect(opener).toHaveFocus());
+});

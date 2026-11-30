@@ -42,7 +42,7 @@ describe("ADMIN_NAV_GROUPS & getAdminBreadcrumbs", () => {
     expect(getAdminBreadcrumbs("/admin/ai/logs")).toEqual([
       { label: "Quản trị", path: "/admin" },
       { label: "AI & Tìm kiếm" },
-      { label: "Nhật ký & Chuyến đi lỗi" },
+      { label: "Sự cố & Chuyến đi" },
     ]);
   });
 });

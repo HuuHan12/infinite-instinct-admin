@@ -1,7 +1,11 @@
+import { SidebarScrollArea } from "@/component/layout/SidebarScrollArea";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/component/ui/tooltip";
+import { aiLogsService } from "@/services/aiLogsService";
 import * as React from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
+  SidebarSimple,
   List,
   MagnifyingGlass,
   Moon,
@@ -11,6 +15,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { BrandLogo } from "@/component/layout/BrandLogo";
+import { ForbiddenPage } from "@/component/shared/ForbiddenPage";
 import { Badge } from "@/component/ui/badge";
 import { Button } from "@/component/ui/button";
 import {
@@ -23,6 +28,7 @@ import {
 } from "@/component/ui/dropdown-menu";
 import { Input } from "@/component/ui/input";
 import { ADMIN_NAV_GROUPS, getAdminBreadcrumbs } from "@/config/navigation";
+import { canAccessRoute } from "@/config/permissions";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { cn } from "@/lib/utils";
@@ -38,9 +44,9 @@ const DEMO_NOTIFICATIONS = [
   },
   {
     id: "notif-2",
-    title: "3 chuyến đi AI thất bại",
+    title: "Chuyến đi lỗi cần xử lý",
     detail: "Cần kiểm tra log mô hình & fallback",
-    path: "/admin/ai/logs?status=failed",
+    path: "/admin/ai/logs?tab=trips&status=failed",
     tone: "warning" as const,
   },
   {
@@ -53,6 +59,14 @@ const DEMO_NOTIFICATIONS = [
 ];
 
 export function AppShell() {
+  const [sidebarCollapsed, setSidebarCollapsed] = React.useState(() => {
+    try { return localStorage.getItem("admin-sidebar-collapsed") === "true"; } catch { return false; }
+  });
+  function toggleSidebar() {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    try { localStorage.setItem("admin-sidebar-collapsed", String(next)); } catch { /* Keep the session preference if storage is unavailable. */ }
+  }
   const [mobileOpenPath, setMobileOpenPath] = React.useState<string | null>(null);
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
   const [quickSearch, setQuickSearch] = React.useState("");
@@ -75,9 +89,23 @@ export function AppShell() {
   const mobileSearchInputRef = React.useRef<HTMLInputElement>(null);
 
   const { theme, toggleTheme } = useTheme();
-  const { user, logout } = useAuth();
+  const { user, role, logout, switchDemoRole } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+
+  const currentRole = role ?? "MODERATOR";
+  const isRouteAllowed = canAccessRoute(currentRole, location.pathname);
+
+  const visibleNavGroups = React.useMemo(
+    () =>
+      ADMIN_NAV_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter((item) =>
+          canAccessRoute(currentRole, item.path)
+        ),
+      })).filter((group) => group.items.length > 0),
+    [currentRole]
+  );
 
   const mobileOpen = mobileOpenPath === location.pathname;
 
@@ -88,10 +116,10 @@ export function AppShell() {
 
   const allNavItems = React.useMemo(
     () =>
-      ADMIN_NAV_GROUPS.flatMap((g) =>
+      visibleNavGroups.flatMap((g) =>
         g.items.map((item) => ({ ...item, groupLabel: g.label }))
       ),
-    []
+    [visibleNavGroups]
   );
 
   const searchSuggestions = React.useMemo(() => {
@@ -169,26 +197,28 @@ export function AppShell() {
     setMobileOpenPath(null);
   };
 
-  const renderNavGroups = (onItemSelect?: () => void) => (
-    <nav aria-label="Điều hướng quản trị" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-      {ADMIN_NAV_GROUPS.map((group) => (
+  const renderNavGroups = (onItemSelect?: () => void, compact = false) => (
+    <SidebarScrollArea id={compact ? "desktop-navigation-compact" : onItemSelect ? "mobile-navigation" : "desktop-navigation"} className={compact ? "px-2" : undefined}>
+      {visibleNavGroups.map((group) => (
         <div key={group.id} className="space-y-1">
-          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className={cn("px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground", compact && "sr-only")}>
             {group.label}
           </p>
           <div className="space-y-0.5">
             {group.items.map((item) => {
               const IconComponent = item.icon;
-              return (
+              const link = (
                 <NavLink
                   key={item.path}
                   to={item.path}
                   end={item.path === "/admin" || item.path === "/admin/places"}
-                  title={item.title}
+                  title={compact ? undefined : item.title}
+                  aria-label={item.title}
                   onClick={onItemSelect}
                   className={({ isActive }) =>
                     cn(
-                      "flex min-h-[40px] items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors",
+                      "relative flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors",
+                      compact && "justify-center px-2",
                       isActive
                         ? "bg-accent font-semibold text-accent-foreground"
                         : "font-normal text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -196,8 +226,8 @@ export function AppShell() {
                   }
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <IconComponent size={18} weight="regular" aria-hidden="true" />
-                    <span className="truncate">{item.title}</span>
+                    <IconComponent className="shrink-0" size={18} weight="regular" aria-hidden="true" />
+                    <span className={compact ? "sr-only" : "truncate"}>{item.title}</span>
                   </span>
                   {(() => {
                     const dynamicBadge =
@@ -209,7 +239,7 @@ export function AppShell() {
                     return dynamicBadge ? (
                       <Badge
                         variant="destructive"
-                        className="h-5 min-w-5 shrink-0 justify-center px-1.5 py-0 text-[11px] font-semibold tabular-nums"
+                        className={cn("h-5 min-w-5 shrink-0 justify-center px-1.5 py-0 text-[11px] font-semibold tabular-nums", compact && "absolute right-0 top-0 h-4 min-w-4 px-1 text-[9px]")}
                       >
                         {dynamicBadge}
                       </Badge>
@@ -217,15 +247,16 @@ export function AppShell() {
                   })()}
                 </NavLink>
               );
+              return compact ? <Tooltip key={item.path}><TooltipTrigger asChild>{link}</TooltipTrigger><TooltipContent side="right">{item.title}</TooltipContent></Tooltip> : link;
             })}
           </div>
         </div>
       ))}
-    </nav>
+    </SidebarScrollArea>
   );
 
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div className="min-h-dvh min-w-0 bg-background text-foreground" style={{ "--sidebar-current-width": sidebarCollapsed ? "80px" : "var(--sidebar-width)" } as React.CSSProperties}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
@@ -234,13 +265,14 @@ export function AppShell() {
       </a>
 
       {/* Desktop Sidebar (>= 1024px) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[var(--sidebar-width)] flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] lg:flex">
-        <div className="flex h-[var(--topbar-height)] items-center border-b border-[var(--sidebar-border)] px-5">
-          <Link to="/admin" className="rounded-lg">
-            <BrandLogo />
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[var(--sidebar-current-width)] flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] lg:flex">
+        <div className="flex h-[var(--topbar-height)] shrink-0 items-center justify-center border-b border-[var(--sidebar-border)] px-3">
+          <Link to="/admin" className="rounded-lg" aria-label="Infinite Instinct · Tổng quan">
+            <BrandLogo compact={sidebarCollapsed} />
           </Link>
         </div>
-        {renderNavGroups()}
+        {renderNavGroups(undefined, sidebarCollapsed)}
+        <div className="shrink-0 border-t border-border p-2"><Tooltip><TooltipTrigger asChild><Button type="button" variant="ghost" size="icon" className={cn("h-11 w-11", sidebarCollapsed && "mx-auto flex")} aria-label={sidebarCollapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"} aria-expanded={!sidebarCollapsed} aria-controls={sidebarCollapsed ? "desktop-navigation-compact" : "desktop-navigation"} onClick={toggleSidebar}><SidebarSimple size={22} weight="regular" aria-hidden="true" /></Button></TooltipTrigger><TooltipContent side="right">{sidebarCollapsed ? "Mở rộng menu" : "Thu gọn menu"}</TooltipContent></Tooltip></div>
       </aside>
 
       {/* Mobile & Tablet Drawer (< 1024px) */}
@@ -257,7 +289,7 @@ export function AppShell() {
             aria-hidden="true"
           />
           <aside className="fixed inset-y-0 left-0 z-50 flex w-[min(18rem,calc(100vw-2.5rem))] flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] shadow-xl">
-            <div className="flex h-[var(--topbar-height)] items-center justify-between border-b border-[var(--sidebar-border)] px-4">
+            <div className="flex h-[var(--topbar-height)] shrink-0 items-center justify-between border-b border-[var(--sidebar-border)] px-4">
               <Link to="/admin" onClick={() => closeDrawer(false)} className="rounded-lg">
                 <BrandLogo />
               </Link>
@@ -279,7 +311,7 @@ export function AppShell() {
       ) : null}
 
       {/* Main Column */}
-      <div className="flex min-h-dvh min-w-0 flex-col lg:pl-[var(--sidebar-width)]">
+      <div className="flex min-h-dvh min-w-0 flex-col lg:pl-[var(--sidebar-current-width)]">
         <header className="sticky top-0 z-20 border-b border-border bg-[var(--topbar-bg)] backdrop-blur-md">
           <div className="flex h-[var(--topbar-height)] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -454,7 +486,7 @@ export function AppShell() {
                     </Badge>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  {DEMO_NOTIFICATIONS.map((notif) => (
+                  {DEMO_NOTIFICATIONS.filter((notif) => canAccessRoute(currentRole, notif.path)).map((notif) => (
                     <DropdownMenuItem
                       key={notif.id}
                       onSelect={() => navigate(notif.path)}
@@ -472,7 +504,7 @@ export function AppShell() {
                           }
                           aria-hidden="true"
                         />
-                        {notif.title}
+                        {notif.id === "notif-2" ? `${aiLogsService.getFailedTrips().length} chuyến đi lỗi cần xử lý` : notif.id === "notif-1" ? `${pendingReportsCount} báo cáo thông tin sai chờ xử lý` : notif.title}
                       </span>
                       <span className="pl-5 text-[11px] text-muted-foreground">
                         {notif.detail}
@@ -502,14 +534,34 @@ export function AppShell() {
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel>
                     <div className="space-y-0.5">
-                      <p className="text-sm font-semibold text-foreground">{user?.name}</p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-foreground">{user?.name}</p>
+                        <Badge variant="secondary" className="font-mono text-[10px]">
+                          {currentRole}
+                        </Badge>
+                      </div>
                       <p className="text-xs font-normal text-muted-foreground">{user?.email}</p>
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => navigate("/admin/system")}>
-                    Tích hợp &amp; Trạng thái
+                  <DropdownMenuLabel className="text-[11px] font-medium text-muted-foreground">
+                    Vai trò demo (chỉ UI)
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem onSelect={() => switchDemoRole("ADMIN")}>
+                    <span>ADMIN (Toàn quyền demo)</span>
                   </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => switchDemoRole("EDITOR")}><span>EDITOR (Biên tập viên demo)</span></DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => switchDemoRole("MODERATOR")}>
+                    <span>MODERATOR (Theo ma trận quyền)</span>
+                  </DropdownMenuItem>
+                  {canAccessRoute(currentRole, "/admin/system") ? (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onSelect={() => navigate("/admin/system")}>
+                        Tích hợp &amp; Trạng thái
+                      </DropdownMenuItem>
+                    </>
+                  ) : null}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onSelect={() => {
@@ -566,7 +618,14 @@ export function AppShell() {
 
         <main id="main-content" className="min-w-0 flex-1 p-3 sm:p-5 lg:p-6">
           <div className="mx-auto w-full min-w-0 max-w-[1440px]">
-            <Outlet />
+            {isRouteAllowed ? (
+              <Outlet />
+            ) : (
+              <ForbiddenPage
+                currentRole={currentRole}
+                pathname={location.pathname}
+              />
+            )}
           </div>
         </main>
       </div>

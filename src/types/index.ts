@@ -1,4 +1,5 @@
 export type UserRole = "admin" | "moderator" | "user";
+export type AdminRole = "ADMIN" | "EDITOR" | "MODERATOR";
 export type UserStatus = "active" | "suspended" | "pending";
 export type SubscriptionTier = "free" | "explorer" | "pro";
 
@@ -6,7 +7,8 @@ export interface AdminProfile {
   id: string;
   name: string;
   email: string;
-  role: "Super Admin" | "Operations Lead" | "AI Analyst";
+  role: "Super Admin" | "Moderator" | "Operations Lead" | "AI Analyst" | "Editor";
+  roleKey: AdminRole;
   avatarInitials: string;
 }
 

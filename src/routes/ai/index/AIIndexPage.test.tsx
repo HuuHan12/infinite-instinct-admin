@@ -1,7 +1,8 @@
+import { AuthProvider } from "@/contexts/AuthContext";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/component/ui/tooltip";
 import AIIndexPage from "@/routes/ai/index/AIIndexPage";
 import { aiIndexService } from "@/services/aiIndexService";
@@ -10,16 +11,28 @@ import type { SearchPlaygroundResponse } from "@/types/aiIndex";
 function renderAIIndex() {
   return render(
     <TooltipProvider>
-      <MemoryRouter>
+      <AuthProvider><MemoryRouter>
         <AIIndexPage />
-      </MemoryRouter>
+      </MemoryRouter></AuthProvider>
     </TooltipProvider>
   );
 }
 
 describe("AIIndexPage status, playground, intersection, stale guard & reindex", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
   beforeEach(() => {
     aiIndexService.resetMockStore();
+  });
+
+  it("prefills an evaluation query without automatically searching", async () => {
+    const search = vi.spyOn(aiIndexService, "searchPlayground");
+    render(<TooltipProvider><AuthProvider><MemoryRouter initialEntries={["/admin/ai/index?from=eval&query=Hoi+An&scope=hotels&topK=5"]}><AIIndexPage /></MemoryRouter></AuthProvider></TooltipProvider>);
+    await screen.findByText("1.172 địa điểm · 642 khách sạn");
+    expect(screen.getByLabelText("Truy vấn")).toHaveValue("Hoi An");
+    expect(search).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Tìm thử" }));
+    await waitFor(() => expect(search).toHaveBeenCalledWith(expect.objectContaining({ query: "Hoi An", scope: "hotels", topK: 5 })));
+    search.mockRestore();
   });
 
   it("renders status bar from mock store, opens pending drawer, and runs initial search", async () => {
@@ -32,7 +45,7 @@ describe("AIIndexPage status, playground, intersection, stale guard & reindex", 
     expect(screen.getByText("Hoạt động (mô phỏng)")).toBeInTheDocument();
 
     // Open pending changes drawer
-    await user.click(screen.getByRole("button", { name: "Xem" }));
+    await user.click(await screen.findByRole("button", { name: "Xem" }));
     const drawer = screen.getByRole("dialog", {
       name: /Danh sách thay đổi chờ cập nhật chỉ mục/i,
     });
@@ -340,7 +353,7 @@ describe("AIIndexPage status, playground, intersection, stale guard & reindex", 
     ).toBeInTheDocument();
 
     // Mid-job change MUST remain in pending queue (1 remaining, not wiped)
-    await user.click(screen.getByRole("button", { name: "Xem" }));
+    await user.click(await screen.findByRole("button", { name: "Xem" }));
     const drawer = screen.getByRole("dialog", {
       name: /Danh sách thay đổi chờ cập nhật chỉ mục/i,
     });

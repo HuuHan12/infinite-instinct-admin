@@ -1,4 +1,6 @@
+import { usePageWriteAccess } from "@/hooks/usePageWriteAccess";
 import * as React from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowsClockwise, CircleNotch, MagnifyingGlass } from "@phosphor-icons/react";
 import { Badge } from "@/component/ui/badge";
@@ -52,6 +54,11 @@ const SCOPE_LABELS: Record<SearchScope, string> = {
 };
 
 export default function AIIndexPage() {
+  const canWrite = usePageWriteAccess("/admin/ai/index");
+  const [searchParams] = useSearchParams();
+  const fromEval = searchParams.get("from") === "eval";
+  const initialQuery = fromEval ? searchParams.get("query") ?? "" : DEFAULT_QUERY;
+  const initialScope: SearchScope = fromEval && searchParams.get("scope") === "hotels" ? "hotels" : "places";
   const [statusLoading, setStatusLoading] = React.useState(true);
   const [indexStatus, setIndexStatus] = React.useState<IndexStatusSnapshot | null>(null);
   const [pendingDrawerOpen, setPendingDrawerOpen] = React.useState(false);
@@ -73,14 +80,14 @@ export default function AIIndexPage() {
   );
 
   // Search form state
-  const [queryInput, setQueryInput] = React.useState(DEFAULT_QUERY);
-  const [scopeInput, setScopeInput] = React.useState<SearchScope>("places");
+  const [queryInput, setQueryInput] = React.useState(initialQuery);
+  const [scopeInput, setScopeInput] = React.useState<SearchScope>(initialScope);
   const [topKInput, setTopKInput] = React.useState<SearchTopK>(5);
   const [errorMethodSim, setErrorMethodSim] = React.useState<SearchMethod | "none">("none");
   const [queryError, setQueryError] = React.useState<string | null>(null);
 
   // Search results state
-  const [searching, setSearching] = React.useState(true);
+  const [searching, setSearching] = React.useState(!fromEval);
   const [inFlightKey, setInFlightKey] = React.useState<string>(
     `${DEFAULT_QUERY}|places|5`
   );
@@ -142,7 +149,7 @@ export default function AIIndexPage() {
         if (active) setStatusLoading(false);
       });
 
-    aiIndexService
+    if (!fromEval) aiIndexService
       .searchPlayground({
         query: DEFAULT_QUERY,
         scope: "places",
@@ -163,7 +170,7 @@ export default function AIIndexPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [fromEval]);
 
   // Subscribe to singleton reindex job updates (StrictMode & route-change safe)
   React.useEffect(() => {
@@ -224,6 +231,7 @@ export default function AIIndexPage() {
   const isReindexRunning = activeReindexJob?.status === "running";
 
   const handleOpenReindexModal = () => {
+    if (!canWrite) return;
     const existingJob = aiIndexService.getActiveReindexJob();
     if (existingJob?.status === "running") {
       setActiveReindexJob(existingJob);
@@ -232,7 +240,8 @@ export default function AIIndexPage() {
       return;
     }
     if (existingJob) {
-      aiIndexService.clearFinishedReindexJob();
+      if (!canWrite) return;
+    aiIndexService.clearFinishedReindexJob();
       setActiveReindexJob(null);
       prevJobStatusRef.current = null;
     }
@@ -240,6 +249,7 @@ export default function AIIndexPage() {
   };
 
   const handleStartReindex = (mode: ReindexMode) => {
+    if (!canWrite) return;
     try {
       const { job } = aiIndexService.startReindexJob({ mode });
       prevJobStatusRef.current = job.status;
@@ -255,10 +265,12 @@ export default function AIIndexPage() {
   };
 
   const handleCancelReindex = () => {
+    if (!canWrite) return;
     aiIndexService.cancelActiveReindexJob();
   };
 
   const handleDismissFinishedJob = () => {
+    if (!canWrite) return;
     aiIndexService.clearFinishedReindexJob();
     setActiveReindexJob(null);
     setProgressPanelVisible(false);
@@ -309,6 +321,7 @@ export default function AIIndexPage() {
     placeId: string,
     input: UpdatePlaceDetailsInput
   ) => {
+    if (!canWrite) return;
     setUpdatingPlaceId(placeId);
     try {
       const updated = await placesService.updatePlaceDetails(placeId, input);
@@ -324,6 +337,7 @@ export default function AIIndexPage() {
     nextStatus: PlaceStatus,
     reason?: string
   ) => {
+    if (!canWrite) return;
     setUpdatingPlaceId(placeId);
     try {
       const updated = await placesService.updatePlaceStatus(placeId, nextStatus, reason);
@@ -335,6 +349,7 @@ export default function AIIndexPage() {
   };
 
   const handleMarkPlaceChecked = async (placeId: string) => {
+    if (!canWrite) return;
     setUpdatingPlaceId(placeId);
     try {
       const updated = await placesService.markPlaceChecked(placeId);
@@ -347,6 +362,7 @@ export default function AIIndexPage() {
 
   return (
     <div className="space-y-5">
+      {!canWrite && <p role="status" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">Chế độ chỉ xem: anh có thể tra cứu và lọc dữ liệu; thao tác cập nhật không khả dụng với vai trò này.</p>}
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
@@ -360,7 +376,7 @@ export default function AIIndexPage() {
 
         <Button
           type="button"
-          disabled={statusLoading || !indexStatus}
+          disabled={!canWrite || statusLoading || !indexStatus}
           onClick={handleOpenReindexModal}
           aria-busy={isReindexRunning}
           variant={isReindexRunning ? "secondary" : "default"}
@@ -694,7 +710,7 @@ export default function AIIndexPage() {
 
       {indexStatus ? (
         <ReindexModal
-          open={reindexModalOpen}
+          open={reindexModalOpen && canWrite}
           onOpenChange={setReindexModalOpen}
           indexStatus={indexStatus}
           activeJob={activeReindexJob}
@@ -703,7 +719,7 @@ export default function AIIndexPage() {
         />
       ) : null}
 
-      {activeReindexJob ? (
+      {activeReindexJob && canWrite ? (
         <ReindexProgressPanel
           job={activeReindexJob}
           visible={progressPanelVisible}
@@ -728,6 +744,7 @@ export default function AIIndexPage() {
       {/* Linked PlaceDetailDrawer (reused from /admin/places) */}
       <PlaceDetailDrawer
         key={linkedPlace?.id ?? "none"}
+        canEdit={canWrite}
         place={linkedPlace}
         onClose={() => setLinkedPlace(null)}
         onUpdateDetails={handleUpdatePlaceDetails}

@@ -1,8 +1,7 @@
 import * as React from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AppShell } from "@/component/layout/AppShell";
-import { UnderConstructionPage } from "@/component/shared/UnderConstructionPage";
 import { Skeleton } from "@/component/ui/skeleton";
 import { TooltipProvider } from "@/component/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
@@ -15,7 +14,20 @@ const PlaceReportsPage = React.lazy(
   () => import("@/routes/places/reports/PlaceReportsPage")
 );
 const HotelsPage = React.lazy(() => import("@/routes/hotels/HotelsPage"));
+const BlogsPage = React.lazy(() => import("@/routes/blogs/BlogsPage"));
 const AIIndexPage = React.lazy(() => import("@/routes/ai/index/AIIndexPage"));
+const SystemPage = React.lazy(() => import("@/routes/system/SystemPage"));
+const BillingPage = React.lazy(() => import("@/routes/billing/BillingPage"));
+const UsersPage = React.lazy(() => import("@/routes/users/UsersPage"));
+const AILogsPage = React.lazy(() => import("@/routes/ai/logs/AILogsPage"));
+const AIEvalPage = React.lazy(() => import("@/routes/ai/eval/AIEvalPage"));
+
+function BillingRoute() { const location = useLocation(); return <BillingPage key={location.search} />; }
+
+function AILogsRoute() {
+  const location = useLocation();
+  return <AILogsPage key={location.search} />;
+}
 
 function PageFallback() {
   return (
@@ -33,10 +45,27 @@ function PageFallback() {
 
 /** Demo-only route guard; replace with real token verification when BE_Travel is integrated. */
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAuth();
-  if (!isAuthenticated) {
-    return <Navigate to="/auth/login" replace />;
+  const { authStatus } = useAuth();
+  const location = useLocation();
+
+  if (authStatus === "loading") {
+    return (
+      <div className="min-h-dvh bg-background p-6" aria-busy="true" aria-label="Đang kiểm tra phiên đăng nhập">
+        <PageFallback />
+      </div>
+    );
   }
+
+  if (authStatus === "unauthenticated") {
+    const candidate = `${location.pathname}${location.search}`;
+    const isSafeReturn =
+      candidate.startsWith("/admin") && !candidate.startsWith("//");
+    const loginPath = isSafeReturn
+      ? `/auth/login?redirect=${encodeURIComponent(candidate)}`
+      : "/auth/login";
+    return <Navigate to={loginPath} replace />;
+  }
+
   return <>{children}</>;
 }
 
@@ -61,79 +90,19 @@ export function AppRoutes() {
           <Route path="places" element={<PlacesPage />} />
           <Route path="places/reports" element={<PlaceReportsPage />} />
           <Route path="hotels" element={<HotelsPage />} />
-          <Route
-            path="blogs"
-            element={
-              <UnderConstructionPage
-                title="Blog cộng đồng"
-                group="Nội dung du lịch"
-                routePath="/admin/blogs"
-                description="Kiểm duyệt bài viết chia sẻ kinh nghiệm và cẩm nang du lịch."
-              />
-            }
-          />
+          <Route path="blogs" element={<BlogsPage />} />
 
           {/* AI & Tìm kiếm */}
           <Route path="ai/index" element={<AIIndexPage />} />
-          <Route
-            path="ai/eval"
-            element={
-              <UnderConstructionPage
-                title="Đánh giá chất lượng AI"
-                group="AI & Tìm kiếm"
-                routePath="/admin/ai/eval"
-                description="Theo dõi điểm chất lượng lịch trình, độ chính xác và phản hồi."
-              />
-            }
-          />
-          <Route
-            path="ai/logs"
-            element={
-              <UnderConstructionPage
-                title="Nhật ký & Chuyến đi lỗi"
-                group="AI & Tìm kiếm"
-                routePath="/admin/ai/logs"
-                description="Tra cứu log xử lý AI, lỗi sinh lịch trình và cơ chế fallback."
-              />
-            }
-          />
+          <Route path="ai/eval" element={<AIEvalPage />} />
+          <Route path="ai/logs" element={<AILogsRoute />} />
 
           {/* Kinh doanh & Người dùng */}
-          <Route
-            path="users"
-            element={
-              <UnderConstructionPage
-                title="Người dùng & Phân quyền"
-                group="Kinh doanh & Người dùng"
-                routePath="/admin/users"
-                description="Quản lý tài khoản người dùng, vai trò và hạn mức sử dụng."
-              />
-            }
-          />
-          <Route
-            path="billing"
-            element={
-              <UnderConstructionPage
-                title="Gói dịch vụ & Giao dịch"
-                group="Kinh doanh & Người dùng"
-                routePath="/admin/billing"
-                description="Quản lý các gói thuê bao, hóa đơn và lịch sử giao dịch."
-              />
-            }
-          />
+          <Route path="users" element={<UsersPage />} />
+          <Route path="billing" element={<BillingRoute />} />
 
           {/* Hệ thống */}
-          <Route
-            path="system"
-            element={
-              <UnderConstructionPage
-                title="Tích hợp & Trạng thái"
-                group="Hệ thống"
-                routePath="/admin/system"
-                description="Theo dõi kết nối dịch vụ, trạng thái tích hợp và cấu hình hệ thống."
-              />
-            }
-          />
+          <Route path="system" element={<SystemPage />} />
         </Route>
 
         {/* Legacy route redirects for backward compatibility */}

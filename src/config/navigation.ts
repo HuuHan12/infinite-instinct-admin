@@ -48,7 +48,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { title: "Chỉ mục & Tìm thử", path: "/admin/ai/index", icon: Database },
       { title: "Đánh giá chất lượng AI", path: "/admin/ai/eval", icon: ChartLineUp },
-      { title: "Nhật ký & Chuyến đi lỗi", path: "/admin/ai/logs", icon: WarningOctagon },
+      { title: "Sự cố & Chuyến đi", path: "/admin/ai/logs", icon: WarningOctagon },
     ],
   },
   {

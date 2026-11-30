@@ -85,3 +85,20 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Sidebar only: preserve scrolling without a permanently visible scrollbar. */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  scrollbar-color: transparent transparent;
+}
+.sidebar-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+.sidebar-scroll::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.sidebar-scroll:hover[data-scrolling="true"], .sidebar-scroll:focus-visible { scrollbar-color: var(--color-muted-foreground) transparent; }
+.sidebar-scroll:hover[data-scrolling="true"]::-webkit-scrollbar-thumb, .sidebar-scroll:focus-visible::-webkit-scrollbar-thumb { background: var(--color-muted-foreground); }
+@media (hover: none) {
+  .sidebar-scroll[data-scrolling="true"] { scrollbar-color: var(--color-muted-foreground) transparent; }
+  .sidebar-scroll[data-scrolling="true"]::-webkit-scrollbar-thumb { background: var(--color-muted-foreground); }
+}

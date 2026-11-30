@@ -1,3 +1,4 @@
+import { CatalogPhoto } from "@/component/shared/CatalogPhoto";
 import * as React from "react";
 import { PencilSimple, WarningCircle, X } from "@phosphor-icons/react";
 import { ConfirmDialog } from "@/component/shared/ConfirmDialog";
@@ -28,6 +29,7 @@ import type {
 
 interface PlaceDetailDrawerProps {
   place: PlaceItem | null;
+  canEdit?: boolean;
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -45,6 +47,7 @@ interface PlaceDetailDrawerProps {
 const EDIT_FORM_ID = "place-detail-edit-form";
 
 export function PlaceDetailDrawer({
+  canEdit = true,
   place,
   loading = false,
   error = null,
@@ -102,6 +105,7 @@ export function PlaceDetailDrawer({
     });
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || document.querySelector('[role="dialog"][data-state="open"]')) return;
       if (e.key === "Escape") {
         if (confirmDiscardOpen || confirmCheckOpen || hideReasonOpen) return;
         e.preventDefault();
@@ -190,7 +194,7 @@ export function PlaceDetailDrawer({
 
         <aside
           ref={drawerRef}
-          className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full flex-col border-l border-border bg-card text-card-foreground shadow-2xl sm:w-[520px] sm:max-w-full"
+          className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full flex-col border-l border-border bg-card text-card-foreground shadow-2xl sm:w-[600px] sm:max-w-full"
         >
           {/* Fixed Header */}
           <div className="shrink-0 border-b border-border px-4 py-3.5 sm:px-5 sm:py-4">
@@ -202,7 +206,7 @@ export function PlaceDetailDrawer({
                   <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
                 )}
                 <div className="min-w-0 space-y-1">
-                  <h2 className="truncate text-[17px] font-semibold leading-snug text-foreground sm:text-lg">
+                  <h2 className="break-words text-[17px] font-semibold leading-snug text-foreground sm:text-lg">
                     {place ? place.name : "Đang tải chi tiết..."}
                   </h2>
                   {place ? (
@@ -239,7 +243,7 @@ export function PlaceDetailDrawer({
 
           {/* Body: Loading / Error / 3 Tabs */}
           {loading ? (
-            <div className="flex-1 space-y-4 overflow-y-auto p-5" aria-busy="true">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5" aria-busy="true">
               <Skeleton className="h-10 w-full rounded-lg" />
               <Skeleton className="h-40 w-full rounded-xl" />
               <Skeleton className="h-32 w-full rounded-xl" />
@@ -282,7 +286,8 @@ export function PlaceDetailDrawer({
               </div>
 
               <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
-                <TabsContent value="info" className="mt-0">
+                <TabsContent value="info" className="mt-0 space-y-4">
+                  <CatalogPhoto key={place.id} src={place.imageUrl} name={place.name} credit={place.imageCredit} />
                   <PlaceInfoTab
                     place={place}
                     isEditing={isEditing}
@@ -309,7 +314,7 @@ export function PlaceDetailDrawer({
                       type="button"
                       variant="outline"
                       onClick={requestCancelEdit}
-                      disabled={saving}
+                      disabled={saving || !canEdit}
                       className="min-h-10"
                     >
                       Hủy
@@ -317,7 +322,7 @@ export function PlaceDetailDrawer({
                     <Button
                       type="submit"
                       form={EDIT_FORM_ID}
-                      disabled={saving}
+                      disabled={saving || !canEdit}
                       className="min-h-10"
                     >
                       {saving ? "Đang lưu..." : "Lưu thay đổi"}
@@ -330,7 +335,7 @@ export function PlaceDetailDrawer({
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={isBusy}
+                        disabled={isBusy || !canEdit}
                         onClick={() => {
                           setActiveTab("info");
                           setIsEditing(true);
@@ -345,7 +350,7 @@ export function PlaceDetailDrawer({
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={isBusy}
+                        disabled={isBusy || !canEdit}
                         onClick={() => setConfirmCheckOpen(true)}
                         className="min-h-10"
                       >
@@ -364,7 +369,7 @@ export function PlaceDetailDrawer({
                             ? "default"
                             : "outline"
                         }
-                        disabled={isBusy}
+                        disabled={isBusy || !canEdit}
                         onClick={() => {
                           if (primaryTransition.next === "hidden") {
                             setHideReasonOpen(true);
@@ -466,11 +471,11 @@ export function PlaceDetailDrawer({
                 type="button"
                 variant="outline"
                 onClick={() => setHideReasonOpen(false)}
-                disabled={isBusy}
+                disabled={isBusy || !canEdit}
               >
                 Hủy
               </Button>
-              <Button type="submit" variant="destructive" disabled={isBusy}>
+              <Button type="submit" variant="destructive" disabled={isBusy || !canEdit}>
                 {isBusy ? "Đang xử lý..." : "Xác nhận ngừng hiển thị"}
               </Button>
             </DialogFooter>

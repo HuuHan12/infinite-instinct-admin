@@ -1,3 +1,4 @@
+import { PLACE_PHOTOS } from "@/mocks/catalogPhotos";
 import type { PlaceCheckInfo, PlaceItem, PlaceStatus } from "@/types/places";
 
 export const MOCK_PLACES_REFERENCE_DATE = "2026-11-30";
@@ -54,12 +55,7 @@ export const PLACE_STATUS_TRANSITIONS: Record<
   ],
 };
 
-const sampleSvgThumb = (bg: string, accent: string, label: string) =>
-  `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><rect width="320" height="220" fill="${bg}"/><circle cx="240" cy="60" r="32" fill="${accent}" opacity="0.85"/><path d="M0 175 L95 100 L185 155 L245 118 L320 175 L320 220 L0 220 Z" fill="${accent}" opacity="0.55"/><text x="20" y="42" font-family="sans-serif" font-size="20" font-weight="600" fill="#ffffff">${label}</text></svg>`
-  )}`;
-
-export const MOCK_PLACES: PlaceItem[] = [
+const PLACE_FIXTURES: PlaceItem[] = [
   {
     id: "plc-01",
     name: "Chợ Bến Thành",
@@ -70,19 +66,7 @@ export const MOCK_PLACES: PlaceItem[] = [
     status: "published",
     description:
       "Biểu tượng thương mại và ẩm thực truyền thống lâu đời tại trung tâm TP. Hồ Chí Minh.",
-    imageUrl: sampleSvgThumb("#1D4ED8", "#F97316", "Chợ Bến Thành"),
-    images: [
-      {
-        id: "img-01-1",
-        url: sampleSvgThumb("#1D4ED8", "#F97316", "Cổng Nam"),
-        caption: "Cổng Nam Chợ Bến Thành",
-      },
-      {
-        id: "img-01-2",
-        url: sampleSvgThumb("#0F172A", "#38BDF8", "Khu ẩm thực"),
-        caption: "Khu vực ẩm thực bên trong",
-      },
-    ],
+    images: [],
     coordinates: { lat: 10.7725, lng: 106.698 },
     openingHours: "06:00 – 22:00",
     ticketPriceVND: 0,
@@ -118,14 +102,7 @@ export const MOCK_PLACES: PlaceItem[] = [
     category: "Danh lam",
     status: "published",
     description: "Hồ nước ngọt tự nhiên gắn liền với Tháp Rùa, cầu Thê Húc và khu phố cổ.",
-    imageUrl: sampleSvgThumb("#0369A1", "#34D399", "Hồ Hoàn Kiếm"),
-    images: [
-      {
-        id: "img-02-1",
-        url: sampleSvgThumb("#0369A1", "#34D399", "Tháp Rùa"),
-        caption: "Tháp Rùa giữa hồ",
-      },
-    ],
+    images: [],
     coordinates: { lat: 21.0288, lng: 105.8525 },
     openingHours: "Cả ngày (24/7)",
     ticketPriceVND: 0,
@@ -184,13 +161,7 @@ export const MOCK_PLACES: PlaceItem[] = [
     category: "Khu vui chơi",
     status: "hidden",
     description: "Quần thể du lịch nghỉ dưỡng trên đỉnh Núi Chúa nổi tiếng với Cầu Vàng.",
-    images: [
-      {
-        id: "img-04-1",
-        url: "https://invalid-mock-cdn.example.invalid/bana-broken.jpg",
-        caption: "Ảnh minh họa lỗi tải (kiểm tra fallback)",
-      },
-    ],
+    images: [],
     coordinates: { lat: 15.9977, lng: 107.9881 },
     openingHours: "08:00 – 17:00",
     ticketPriceVND: 900000,
@@ -217,24 +188,7 @@ export const MOCK_PLACES: PlaceItem[] = [
     category: "Ẩm thực",
     status: "published",
     description: "Khu ẩm thực đêm sầm uất với bánh tráng nướng, sữa đậu nành nóng và đồ len.",
-    imageUrl: sampleSvgThumb("#1E293B", "#F97316", "Đà Lạt"),
-    images: [
-      {
-        id: "img-05-1",
-        url: sampleSvgThumb("#1E293B", "#F97316", "Chợ đêm"),
-        caption: "Toàn cảnh chợ đêm Đà Lạt",
-      },
-      {
-        id: "img-05-2",
-        url: sampleSvgThumb("#334155", "#F59E0B", "Ẩm thực"),
-        caption: "Gian hàng ẩm thực đường phố",
-      },
-      {
-        id: "img-05-3",
-        url: sampleSvgThumb("#0F172A", "#60A5FA", "Cầu thang"),
-        caption: "Lối xuống khu Hòa Bình",
-      },
-    ],
+    images: [],
     coordinates: { lat: 11.9424, lng: 108.4368 },
     openingHours: "17:00 – 23:30",
     ticketPriceVND: 0,
@@ -306,14 +260,7 @@ export const MOCK_PLACES: PlaceItem[] = [
     category: "Bãi biển",
     status: "published",
     description: "Thủ phủ resort với đồi cát bay, bãi biển dài và làng chài yên bình.",
-    imageUrl: sampleSvgThumb("#0284C7", "#FDE047", "Mũi Né"),
-    images: [
-      {
-        id: "img-08-1",
-        url: sampleSvgThumb("#0284C7", "#FDE047", "Mũi Né"),
-        caption: "Đồi cát & bãi biển Mũi Né",
-      },
-    ],
+    images: [],
     coordinates: { lat: 10.9333, lng: 108.2872 },
     openingHours: "Cả ngày (24/7)",
     ticketPriceVND: 0,
@@ -385,14 +332,7 @@ export const MOCK_PLACES: PlaceItem[] = [
     category: "Bãi biển",
     status: "published",
     description: "Bãi biển cát trắng mịn và làn nước trong xanh phía Nam đảo Phú Quốc.",
-    imageUrl: sampleSvgThumb("#0EA5E9", "#34D399", "Phú Quốc"),
-    images: [
-      {
-        id: "img-11-1",
-        url: sampleSvgThumb("#0EA5E9", "#34D399", "Bãi Sao"),
-        caption: "Bãi Sao mùa nắng",
-      },
-    ],
+    images: [],
     coordinates: { lat: 10.0567, lng: 104.0337 },
     openingHours: "Cả ngày (24/7)",
     ticketPriceVND: 0,
@@ -435,4 +375,202 @@ export const MOCK_PLACES: PlaceItem[] = [
       },
     ],
   },
+  {
+    id: "plc-13",
+    name: "Động Phong Nha",
+    location: "Bố Trạch, Quảng Bình",
+    province: "Quảng Bình",
+    address: "Sơn Trạch, Bố Trạch, Quảng Bình",
+    category: "Danh lam",
+    status: "published",
+    description: "Hệ thống hang động đá vôi nổi tiếng thuộc Vườn quốc gia Phong Nha - Kẻ Bàng (dữ liệu mẫu).",
+    images: [],
+    coordinates: { lat: 17.5819, lng: 106.2836 },
+    openingHours: "07:30 – 16:30",
+    ticketPriceVND: 150000,
+    dataSource: "Sở Du lịch Quảng Bình",
+    lastCheckedAt: "2026-11-18",
+    revisions: [
+      {
+        id: "rev-14",
+        actor: "Minh Anh",
+        action: "Kiểm tra thông tin định kỳ",
+        at: "18/11/2026 10:00",
+      },
+    ],
+  },
+  {
+    id: "plc-14",
+    name: "Tháp Bà Ponagar",
+    location: "Nha Trang, Khánh Hòa",
+    province: "Khánh Hòa",
+    address: "61 Hai Tháng Tư, Vĩnh Phước, Nha Trang, Khánh Hòa",
+    category: "Di sản",
+    status: "published",
+    description: "Quần thể kiến trúc Chăm Pa cổ kính nằm trên đồi Cù Lao bên sông Cái (dữ liệu mẫu).",
+    images: [],
+    coordinates: { lat: 12.2654, lng: 109.1956 },
+    openingHours: "06:00 – 17:30",
+    ticketPriceVND: 30000,
+    dataSource: "Ban quản lý di tích Khánh Hòa",
+    lastCheckedAt: "2026-08-10",
+    revisions: [
+      {
+        id: "rev-15",
+        actor: "Minh Anh",
+        action: "Cập nhật giá vé tham quan mẫu",
+        at: "10/08/2026 14:20",
+      },
+    ],
+  },
+  {
+    id: "plc-15",
+    name: "Nhà thờ Đức Bà Sài Gòn",
+    location: "Quận 1, TP. Hồ Chí Minh",
+    province: "TP. Hồ Chí Minh",
+    address: "01 Công xã Paris, Bến Nghé, Quận 1, TP. Hồ Chí Minh",
+    category: "Di sản",
+    status: "review",
+    description: "Công trình kiến trúc cổ đặc trưng tại trung tâm TP. Hồ Chí Minh (dữ liệu mẫu).",
+    images: [],
+    coordinates: { lat: 10.7798, lng: 106.699 },
+    openingHours: "08:00 – 17:00",
+    ticketPriceVND: 0,
+    dataSource: "Cộng đồng",
+    lastCheckedAt: "2026-11-25",
+    revisions: [
+      {
+        id: "rev-16",
+        actor: "Minh Anh",
+        action: "Gửi duyệt hồ sơ địa điểm",
+        at: "25/11/2026 11:15",
+      },
+    ],
+  },
+  {
+    id: "plc-16",
+    name: "Khu du lịch Suối Tiên",
+    location: "TP. Thủ Đức, TP. Hồ Chí Minh",
+    province: "TP. Hồ Chí Minh",
+    address: "120 Xa lộ Hà Nội, Tân Phú, TP. Thủ Đức, TP. Hồ Chí Minh",
+    category: "Khu vui chơi",
+    status: "hidden",
+    description: "Công viên giải trí chủ đề văn hóa dân gian (dữ liệu mẫu, đang tạm ẩn để cập nhật).",
+    images: [],
+    coordinates: { lat: 10.8662, lng: 106.8031 },
+    openingHours: "08:00 – 17:00",
+    ticketPriceVND: 150000,
+    dataSource: "Đối tác địa phương",
+    lastCheckedAt: "2026-09-20",
+    revisions: [
+      {
+        id: "rev-17",
+        actor: "Minh Anh",
+        action: "Chuyển sang Ngừng hiển thị để rà soát giá vé",
+        at: "20/09/2026 15:40",
+      },
+    ],
+  },
+  {
+    id: "plc-17",
+    name: "Chợ nổi Cái Răng",
+    location: "Cái Răng, Cần Thơ",
+    province: "Cần Thơ",
+    address: "46 Hai Bà Trưng, Lê Bình, Cái Răng, Cần Thơ",
+    category: "Chợ & mua sắm",
+    status: "published",
+    description: "Chợ nổi truyền thống đặc trưng vùng sông nước Đồng bằng sông Cửu Long (dữ liệu mẫu).",
+    images: [],
+    coordinates: { lat: 10.0044, lng: 105.7478 },
+    openingHours: "05:00 – 09:00",
+    ticketPriceVND: 0,
+    dataSource: "Sở VHTTDL Cần Thơ",
+    lastCheckedAt: "2026-11-05",
+    revisions: [
+      {
+        id: "rev-18",
+        actor: "Minh Anh",
+        action: "Kiểm tra khung giờ họp chợ buổi sáng",
+        at: "05/11/2026 07:30",
+      },
+    ],
+  },
+  {
+    id: "plc-18",
+    name: "Bánh mì Phượng Hội An",
+    location: "Hội An, Quảng Nam",
+    province: "Quảng Nam",
+    address: "2B Phan Chu Trinh, Cẩm Châu, Hội An, Quảng Nam",
+    category: "Ẩm thực",
+    status: "published",
+    description: "Quán bánh mì nổi tiếng tại phố cổ Hội An (dữ liệu mẫu).",
+    images: [],
+    coordinates: { lat: 15.8785, lng: 108.3321 },
+    openingHours: "06:30 – 21:30",
+    ticketPriceVND: null,
+    dataSource: "Cộng đồng",
+    lastCheckedAt: "2026-08-20",
+    revisions: [
+      {
+        id: "rev-19",
+        actor: "Minh Anh",
+        action: "Cập nhật địa chỉ chi tiết",
+        at: "20/08/2026 12:10",
+      },
+    ],
+  },
+  {
+    id: "plc-19",
+    name: "Bãi Dài Cam Ranh",
+    location: "Cam Lâm, Khánh Hòa",
+    province: "Khánh Hòa",
+    address: "Nguyễn Tất Thành, Cam Hải Đông, Cam Lâm, Khánh Hòa",
+    category: "Bãi biển",
+    status: "draft",
+    description: "Bãi biển cát trắng trải dài gần sân bay Cam Ranh (dữ liệu mẫu chưa kiểm tra).",
+    images: [],
+    coordinates: { lat: 12.0628, lng: 109.2089 },
+    openingHours: null,
+    ticketPriceVND: 0,
+    dataSource: "Biên tập viên nội bộ",
+    lastCheckedAt: null,
+    revisions: [
+      {
+        id: "rev-20",
+        actor: "Minh Anh",
+        action: "Tạo bản nháp địa điểm mới",
+        at: "29/11/2026 16:45",
+      },
+    ],
+  },
+  {
+    id: "plc-20",
+    name: "Đỉnh Fansipan",
+    location: "Sa Pa, Lào Cai",
+    province: "Lào Cai",
+    address: "Hoàng Liên, Sa Pa, Lào Cai",
+    category: "Danh lam",
+    status: "review",
+    description: "Đỉnh núi cao nhất Đông Dương thuộc dãy Hoàng Liên Sơn (dữ liệu mẫu).",
+    images: [],
+    coordinates: { lat: 22.3033, lng: 103.775 },
+    openingHours: "07:30 – 17:30",
+    ticketPriceVND: 800000,
+    dataSource: "Đối tác địa phương",
+    lastCheckedAt: "2026-11-22",
+    revisions: [
+      {
+        id: "rev-21",
+        actor: "Minh Anh",
+        action: "Gửi duyệt thông tin cáp treo & giờ mở cửa mẫu",
+        at: "22/11/2026 09:05",
+      },
+    ],
+  },
 ];
+
+export const MOCK_PLACES: PlaceItem[] = PLACE_FIXTURES.map((place) => {
+ const photos = PLACE_PHOTOS[place.id] ?? [];
+ return { ...place, imageUrl: photos[0]?.url, imageCredit: photos[0]?.credit,
+  images: photos.map((photo, i) => ({ id: `${place.id}-photo-${i + 1}`, url: photo.url, caption: photo.caption, credit: photo.credit })) };
+});

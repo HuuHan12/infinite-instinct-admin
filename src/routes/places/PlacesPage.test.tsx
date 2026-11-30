@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,9 +11,9 @@ import { placesService } from "@/services/placesService";
 function renderPlaces(initialEntry = "/admin/places") {
   return render(
     <TooltipProvider>
-      <MemoryRouter initialEntries={[initialEntry]}>
+      <AuthProvider><MemoryRouter initialEntries={[initialEntry]}>
         <PlacesPage />
-      </MemoryRouter>
+      </MemoryRouter></AuthProvider>
     </TooltipProvider>
   );
 }
@@ -51,22 +52,22 @@ describe("PlacesPage filters, pagination, drawer & mutations", () => {
     renderPlaces();
 
     expect(await screen.findByText("Chợ Bến Thành")).toBeInTheDocument();
-    expect(screen.getByText("12 địa điểm")).toBeInTheDocument();
-    expect(screen.getByText("Hiển thị 1–8 trên 12")).toBeInTheDocument();
+    expect(screen.getByText("20 địa điểm")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 1–8 trên 20")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Trang 2" }));
-    expect(screen.getByText("Hiển thị 9–12 trên 12")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 9–16 trên 20")).toBeInTheDocument();
     expect(screen.getByText("Cố đô Huế — Đại Nội")).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole("button", { name: /Quá 90 ngày chưa kiểm tra \(4\)/i })
+      screen.getByRole("button", { name: /Quá 90 ngày chưa kiểm tra \(6\)/i })
     );
-    expect(screen.getByText("Hiển thị 1–4 trên 4")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 1–6 trên 6")).toBeInTheDocument();
     expect(screen.getByText("Hồ Hoàn Kiếm")).toBeInTheDocument();
     expect(screen.queryByText("Cố đô Huế — Đại Nội")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Xóa lọc" }));
-    expect(screen.getByText("Hiển thị 1–8 trên 12")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 1–8 trên 20")).toBeInTheDocument();
   });
 
   it("adds a new place in draft status and updates counts dynamically", async () => {
@@ -76,21 +77,21 @@ describe("PlacesPage filters, pagination, drawer & mutations", () => {
     await screen.findByText("Chợ Bến Thành");
     await user.click(screen.getByRole("button", { name: /Thêm địa điểm/i }));
 
-    await user.type(screen.getByLabelText(/Tên địa điểm/i), "Tháp Bà Ponagar");
-    await user.type(screen.getByLabelText(/Tỉnh\/thành/i), "Khánh Hòa");
-    await user.type(screen.getByLabelText(/Vị trí hiển thị/i), "Nha Trang, Khánh Hòa");
+    await user.type(screen.getByLabelText(/Tên địa điểm/i), "Tháp Nhạn Tuy Hòa");
+    await user.type(screen.getByLabelText(/Tỉnh\/thành/i), "Phú Yên");
+    await user.type(screen.getByLabelText(/Vị trí hiển thị/i), "Tuy Hòa, Phú Yên");
     await user.type(
       screen.getByLabelText(/Địa chỉ chi tiết/i),
-      "61 Hai Tháng Tư, Vĩnh Phước, Nha Trang"
+      "72 Lê Trung Kiên, Phường 1, Tuy Hòa"
     );
 
     await user.click(screen.getByRole("button", { name: "Lưu bản nháp" }));
 
-    expect(await screen.findByText("Tháp Bà Ponagar")).toBeInTheDocument();
-    expect(screen.getByText("13 địa điểm")).toBeInTheDocument();
+    expect(await screen.findByText("Tháp Nhạn Tuy Hòa")).toBeInTheDocument();
+    expect(screen.getByText("21 địa điểm")).toBeInTheDocument();
 
     const draftTab = screen.getByRole("tab", { name: /Nháp/i });
-    expect(await within(draftTab).findByText("3")).toBeInTheDocument();
+    expect(await within(draftTab).findByText("4")).toBeInTheDocument();
   });
 
   it("opens unique details per ID, switches 3 tabs, and distinguishes 0đ vs chưa có dữ liệu", async () => {
@@ -108,19 +109,19 @@ describe("PlacesPage filters, pagination, drawer & mutations", () => {
     expect(within(drawer1).getByRole("tab", { name: "Hình ảnh (2)" })).toBeInTheDocument();
 
     await user.click(within(drawer1).getByRole("tab", { name: "Hình ảnh (2)" }));
-    expect(within(drawer1).getByText("Cổng Nam Chợ Bến Thành")).toBeInTheDocument();
+    expect(within(drawer1).getByText("Bên trong Chợ Bến Thành")).toBeInTheDocument();
 
     await user.click(within(drawer1).getByRole("tab", { name: "Lịch sử thay đổi" }));
     expect(within(drawer1).getByText("Xác nhận giờ mở cửa mới")).toBeInTheDocument();
 
     await user.click(within(drawer1).getByRole("button", { name: "Đóng chi tiết địa điểm" }));
 
-    // Open Cà phê Giảng (ticketPriceVND = null, coordinates = null, 0 images)
+    // Open Cà phê Giảng (ticketPriceVND = null, coordinates = null, 1 sourced photo)
     await user.click(screen.getByRole("button", { name: "Cà phê Giảng" }));
     const drawer2 = screen.getByRole("dialog", {
       name: /Chi tiết địa điểm Cà phê Giảng/i,
     });
-    expect(within(drawer2).getByRole("tab", { name: "Hình ảnh (0)" })).toBeInTheDocument();
+    expect(within(drawer2).getByRole("tab", { name: "Hình ảnh (1)" })).toBeInTheDocument();
     expect(within(drawer2).getAllByText("Chưa có dữ liệu").length).toBeGreaterThanOrEqual(3);
   });
 
@@ -167,7 +168,7 @@ describe("PlacesPage filters, pagination, drawer & mutations", () => {
     expect(await within(drawer).findByText("30/11/2026")).toBeInTheDocument();
     expect(within(drawer).queryByText("Quá 150 ngày")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Quá 90 ngày chưa kiểm tra \(3\)/i })
+      screen.getByRole("button", { name: /Quá 90 ngày chưa kiểm tra \(5\)/i })
     ).toBeInTheDocument();
   });
 
@@ -195,10 +196,10 @@ describe("PlacesPage filters, pagination, drawer & mutations", () => {
     ).toBeInTheDocument();
 
     const hiddenTab = screen.getByRole("tab", { name: /Ngừng hiển thị/i });
-    expect(await within(hiddenTab).findByText("2")).toBeInTheDocument();
+    expect(await within(hiddenTab).findByText("3")).toBeInTheDocument();
   });
 
-  it("renders error state and recovers on retry", async () => {
+  it("renders initial load error state with disabled pagination, preserves filters, and recovers on retry", async () => {
     const user = userEvent.setup();
     const spy = vi
       .spyOn(placesService, "getPlaces")
@@ -207,12 +208,68 @@ describe("PlacesPage filters, pagination, drawer & mutations", () => {
     renderPlaces();
 
     expect(
-      await screen.findByText("Không thể tải danh sách địa điểm")
+      await screen.findByText("Không tải được danh sách địa điểm")
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Lỗi tải dữ liệu đang được mô phỏng để kiểm tra giao diện/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Mã yêu cầu minh họa: req_demo_places_01/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText("— / — địa điểm")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trước" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sau" })).toBeDisabled();
+    expect(screen.queryByText("Chưa có địa điểm nào")).not.toBeInTheDocument();
+
+    // Type a search filter before retrying -> preserved after retry succeeds
+    await user.type(
+      screen.getByLabelText("Tìm địa điểm theo tên hoặc địa chỉ"),
+      "Hội An"
+    );
 
     await user.click(screen.getByRole("button", { name: "Thử lại" }));
-    expect(await screen.findByText("Chợ Bến Thành")).toBeInTheDocument();
+    expect(await screen.findByText("Phố cổ Hội An")).toBeInTheDocument();
+    expect(screen.queryByText("Chợ Bến Thành")).not.toBeInTheDocument();
     spy.mockRestore();
+  });
+
+  it("keeps previous data with warning banner when refresh fails, handles consecutive errors, and recovers on retry", async () => {
+    const user = userEvent.setup();
+    renderPlaces();
+
+    expect(await screen.findByText("Chợ Bến Thành")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Trang 2" }));
+    expect(screen.getByText("Hiển thị 9–16 trên 20")).toBeInTheDocument();
+
+    const spy = vi
+      .spyOn(placesService, "getPlaces")
+      .mockRejectedValueOnce(new Error("Lỗi làm mới lần 1"))
+      .mockRejectedValueOnce(new Error("Lỗi làm mới lần 2"));
+
+    await user.click(screen.getByRole("button", { name: "Làm mới" }));
+    expect(
+      await screen.findByText(
+        "Chưa cập nhật được — đang hiển thị dữ liệu lần tải trước"
+      )
+    ).toBeInTheDocument();
+    // Table & page 2 remain visible
+    expect(screen.getByText("Hiển thị 9–16 trên 20")).toBeInTheDocument();
+
+    // Consecutive retry fails -> keeps data and allows another retry
+    await user.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(
+      await screen.findByText(/Lỗi làm mới lần 2/i)
+    ).toBeInTheDocument();
+
+    // Third attempt succeeds -> banner clears and page 2 preserved
+    spy.mockRestore();
+    await user.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(
+      screen.queryByText(
+        "Chưa cập nhật được — đang hiển thị dữ liệu lần tải trước"
+      )
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 9–16 trên 20")).toBeInTheDocument();
   });
 
   it("imports CSV through 3-step wizard, handles back navigation, duplicate toggle, and double-click protection", async () => {
@@ -304,7 +361,7 @@ describe("PlacesPage filters, pagination, drawer & mutations", () => {
     expect(screen.queryByText("Bảo tàng Chứng tích Chiến tranh")).not.toBeInTheDocument();
 
     const draftTab = screen.getByRole("tab", { name: /Nháp/i });
-    expect(await within(draftTab).findByText("3")).toBeInTheDocument();
+    expect(await within(draftTab).findByText("4")).toBeInTheDocument();
   });
 
   it("keeps Step 3 state on import error and succeeds on retry without duplicating", async () => {
@@ -348,4 +405,70 @@ describe("PlacesPage filters, pagination, drawer & mutations", () => {
 
     spy.mockRestore();
   });
+
+  it("handles 0 search results without showing empty-store card and restores list on clear all filters", async () => {
+    const user = userEvent.setup();
+    renderPlaces();
+
+    expect(await screen.findByText("Chợ Bến Thành")).toBeInTheDocument();
+
+    const searchInput = screen.getByLabelText("Tìm địa điểm theo tên hoặc địa chỉ");
+    await user.type(searchInput, "cáp treo không tồn tại xyz");
+
+    expect(
+      screen.getByText("Không tìm thấy địa điểm phù hợp")
+    ).toBeInTheDocument();
+    expect(screen.getByText("0 kết quả")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Phân trang địa điểm" })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Chưa có địa điểm nào")).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Xóa tất cả bộ lọc" })
+    );
+    expect(screen.getByText("Hiển thị 1–8 trên 20")).toBeInTheDocument();
+  });
+
+  it("renders empty store state with Add & Import actions and switches to list after adding", async () => {
+    const user = userEvent.setup();
+    const getSpy = vi
+      .spyOn(placesService, "getPlaces")
+      .mockResolvedValueOnce([]);
+
+    renderPlaces();
+
+    expect(await screen.findByText("Chưa có địa điểm nào")).toBeInTheDocument();
+    const addButtons = screen.getAllByRole("button", { name: /Thêm địa điểm/i });
+    const importButtons = screen.getAllByRole("button", { name: /Nhập dữ liệu/i });
+    expect(addButtons.length).toBeGreaterThanOrEqual(2);
+    expect(importButtons.length).toBeGreaterThanOrEqual(2);
+
+    // Click empty-state "Thêm địa điểm" and create a place -> switches to list automatically
+    await user.click(addButtons[addButtons.length - 1]);
+    await user.type(screen.getByLabelText(/Tên địa điểm/i), "Đồi Chè Cầu Đất");
+    await user.type(screen.getByLabelText(/Tỉnh\/thành/i), "Lâm Đồng");
+    await user.type(screen.getByLabelText(/Vị trí hiển thị/i), "Đà Lạt, Lâm Đồng");
+    await user.type(
+      screen.getByLabelText(/Địa chỉ chi tiết/i),
+      "Xuân Trường, Đà Lạt, Lâm Đồng"
+    );
+    await user.click(screen.getByRole("button", { name: "Lưu bản nháp" }));
+
+    expect(await screen.findByText("Đồi Chè Cầu Đất")).toBeInTheDocument();
+    expect(screen.queryByText("Chưa có địa điểm nào")).not.toBeInTheDocument();
+
+    getSpy.mockRestore();
+  });
+});
+
+it("dismisses a place photo without closing the place drawer", async () => {
+ const user=userEvent.setup();renderPlaces();
+ await user.click(await screen.findByRole("button",{name:"Chợ Bến Thành"}));
+ const drawer=screen.getByRole("dialog",{name:"Chi tiết địa điểm Chợ Bến Thành"});
+ const opener=within(drawer).getByRole("button",{name:"Xem ảnh lớn Chợ Bến Thành"});
+ await user.click(opener);expect(screen.getByRole("dialog",{name:"Chợ Bến Thành"})).toBeInTheDocument();
+ await user.keyboard("{Escape}");
+ await waitFor(()=>expect(screen.queryByRole("dialog",{name:"Chợ Bến Thành"})).not.toBeInTheDocument());
+ expect(drawer).toBeInTheDocument();await waitFor(()=>expect(opener).toHaveFocus());
 });

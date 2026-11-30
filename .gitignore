@@ -20,6 +20,8 @@ dist-ssr/
 
 # Logs
 logs/
+# AI activity page source, not generated log output
+!src/routes/ai/logs/
 *.log
 npm-debug.log*
 yarn-debug.log*

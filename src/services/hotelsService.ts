@@ -18,6 +18,7 @@ let hotelsStore: HotelItem[] = INITIAL_HOTELS.map((h) => ({
 
 let quotaStore: HotelQuotaSnapshot = { ...INITIAL_HOTEL_QUOTA };
 let syncInFlight = false;
+let bookingSyncPaused = false;
 
 function cloneHotel(h: HotelItem): HotelItem {
   return {
@@ -69,6 +70,11 @@ export const hotelsService = {
     return { ...quotaStore };
   },
 
+  isBookingSyncPaused() { return bookingSyncPaused; },
+  setBookingSyncPaused(paused: boolean) {
+    if (syncInFlight) throw new Error("Đợi tác vụ đồng bộ hiện tại hoàn tất trước khi thay đổi.");
+    bookingSyncPaused = paused;
+  },
   isSyncRunning(): boolean {
     return syncInFlight;
   },
@@ -141,6 +147,7 @@ export const hotelsService = {
     scope: CacheSyncScope;
     simulateOutcome?: CacheSyncOutcome;
   }): Promise<SyncCacheResult> {
+    if (bookingSyncPaused) throw new Error("Đồng bộ Booking/RapidAPI đang tạm dừng trong demo. Mở Tích hợp & Trạng thái để tiếp tục.");
     if (syncInFlight) {
       throw new Error("Đang có tác vụ đồng bộ cache chạy. Vui lòng chờ hoàn tất.");
     }
@@ -296,5 +303,6 @@ export const hotelsService = {
     hotelsStore = INITIAL_HOTELS.map(cloneHotel);
     quotaStore = { ...INITIAL_HOTEL_QUOTA };
     syncInFlight = false;
+    bookingSyncPaused = false;
   },
 };
